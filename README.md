@@ -10,6 +10,7 @@ cd ai-phish-detector
 python detector.py --file examples/phishing_example.txt   # Likely Phishing, score 66
 python detector.py --file examples/legit_example.txt      # Safe, score 0
 python detector.py --url https://paypa1.com/login         # Suspicious, score 25
+python web.py                                              # web UI: http://127.0.0.1:8000
 ```
 
 Paste a message, email, or SMS — or a single URL — and find out
@@ -130,6 +131,38 @@ python detector.py --file suspicious.txt --llm
 Exit code is `0` for Safe, `1` for Suspicious, `2` for Likely
 Phishing — so scripts can branch on the verdict.
 
+## Web UI
+
+No terminal needed: start the local web UI and paste a message,
+email, SMS, or single URL into the page.
+
+```bash
+python web.py            # then open http://127.0.0.1:8000
+python web.py --port 9000
+```
+
+You get the same verdict, score, and plain-language reasons as the
+CLI, with one-click examples (phishing / legit / lookalike link) to
+try first.
+
+Privacy is the same as the CLI: the server binds to `127.0.0.1`
+(this machine only), makes no network calls, loads no external
+assets, and stores nothing you paste. Do not paste real passwords
+or verification codes into it — or anywhere. And a Safe verdict is
+not a guarantee: it only means the message looks safe based on
+these checks.
+
+## Use as an AI skill
+
+AI assistants (Muse, Codex, and other Agent Skills–compatible
+tools) can use this detector directly via
+[`skills/ai-phish-detector/SKILL.md`](skills/ai-phish-detector/SKILL.md).
+Copy or symlink that folder into your agent's skills directory, or
+point the agent at this repository. The skill covers when to run
+the check, the exact commands and exit codes, how to explain the
+verdict, and the safety boundaries (never ask for passwords or
+codes; Safe is not a guarantee).
+
 ## Example output
 
 ```
@@ -187,10 +220,11 @@ and `signals[]` with `type`, `severity`, `score`, `title`,
 python -m unittest discover -s tests -v
 ```
 
-24 tests, all passing. They cover every rule, both examples,
+30 tests, all passing. They cover every rule, both examples,
 local triage (a genuine brand message linking to its official
 domain is not impersonation), the no-key LLM fallback, JSON /
-text reports, and the CLI (text, file, URL, stdin, exit codes).
+text reports, the CLI (text, file, URL, stdin, exit codes), and
+the web UI payload handling.
 
 Verified results:
 
@@ -206,6 +240,9 @@ Verified results:
 
 ```
 detector.py                   # CLI entry point
+web.py                        # local web UI (127.0.0.1 only, stdlib only)
+skills/ai-phish-detector/
+  SKILL.md                    # Agent Skill for AI assistants
 src/ai_phish_detector/
   detector.py                 # orchestration: score signals, decide verdict
   rules.py                    # v1 detectors (8 signal types)
@@ -215,7 +252,8 @@ examples/
   phishing_example.txt        # fictional fake bank message, Likely Phishing (66)
   legit_example.txt           # ordinary order confirmation, Safe (0)
 tests/
-  test_detector.py            # unittest, stdlib only (24 tests)
+  test_detector.py            # unittest, stdlib only
+  test_web.py                 # web UI payload tests
 ```
 
 ## Version
@@ -223,15 +261,18 @@ tests/
 - **v1 (0.1.0)** — Score-based phishing detection for pasted
   messages and single URLs: 8 signal types, Safe / Suspicious /
   Likely Phishing verdicts, local triage by default, optional
-  OpenAI-compatible LLM explanation, text + JSON output.
+  OpenAI-compatible LLM explanation, text + JSON output, a local
+  web UI (`python web.py`), and an Agent Skill
+  (`skills/ai-phish-detector/SKILL.md`).
 
 ## Roadmap
 
+- Email header analysis for `.eml` files (sender spoofing,
+  Reply-To mismatch, SPF / DKIM / DMARC results)
 - Opt-in domain-age / reputation check (needs network; off by default)
 - More brands and more impersonation patterns
-- A small web UI so anyone can paste a message without a terminal
 
 ## Contributors
 
 - KeyStone / Kidani (VulnDreamer) — project owner, direction and security review
-- Muse — built v1 detector, rules, reports and tests
+- Muse — built v1 detector, rules, reports, tests, web UI and skill
