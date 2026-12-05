@@ -1,11 +1,12 @@
 ---
 name: ai-phish-detector
-description: Check whether a pasted message, email, SMS, or single URL is likely phishing, with a score and plain-language reasons. Use when the user asks "is this a scam / phishing / legit?", pastes a suspicious bank, delivery, or support message, shares a suspicious link, or wants a second opinion before clicking, logging in, or paying. Runs locally, no API key, nothing uploaded.
+description: Check whether a pasted message, email, SMS, single URL, or .eml email file (including headers — sender spoofing, Reply-To mismatch, SPF/DKIM/DMARC results) is likely phishing, with a score and plain-language reasons. Use when the user asks "is this a scam / phishing / legit?", pastes a suspicious bank, delivery, or support message or raw email headers, shares a suspicious link or .eml file, or wants a second opinion before clicking, logging in, or paying. Runs locally, no API key, nothing uploaded.
 ---
 
 # AI Phish Detector
 
-Score-based phishing detection for pasted messages and single URLs.
+Score-based phishing detection for pasted messages, single URLs,
+and `.eml` email files (header analysis included).
 Repository: https://github.com/VulnDreamer/ai-phish-detector
 
 The detector is rule-based and explainable: every signal comes with a
@@ -17,6 +18,9 @@ reason and what to do next, so report the reasons, not just the score.
   scam, phishing, or legit.
 - The user shares a suspicious link (lookalike domain, shortener,
   IP-address URL, login page over plain HTTP).
+- The user has an `.eml` file or raw email headers and wants the
+  sender checked (display-name impersonation, Reply-To mismatch,
+  SPF / DKIM / DMARC failures).
 - The user is about to click, log in, pay, or send a code and wants a
   second opinion first.
 
@@ -40,6 +44,12 @@ python detector.py --file examples/phishing_example.txt
 # Check a single URL
 python detector.py --url https://paypa1.com/login
 
+# Check an email file, including headers
+python detector.py --eml message.eml
+python detector.py --file message.eml   # .eml extension auto-detected
+# Pasted raw headers / .eml content are also auto-detected as CLI
+# text, on stdin, and in the web UI paste box.
+
 # JSON output (best for agents parsing the result)
 python detector.py --file suspicious.txt --json
 
@@ -50,7 +60,9 @@ python web.py            # then open http://127.0.0.1:8000
 Exit codes: `0` Safe, `1` Suspicious, `2` Likely Phishing.
 JSON fields: `verdict`, `score`, `advice`, and `signals[]` with
 `type`, `severity`, `score`, `title`, `explanation`, `advice`, and
-`evidence` when a link is involved.
+`evidence` when a link is involved. Email checks add an `email`
+object (`from`, `reply_to`, `authentication` with `spf` / `dkim` /
+`dmarc`, `received_hops`, `links`, `attachments`, ...).
 
 Optional LLM explanation: pass `--llm` with
 `AI_PHISH_DETECTOR_LLM_API_KEY` (or `OPENAI_API_KEY`) set in the
@@ -70,7 +82,20 @@ Signals include lookalike / typosquat domains, URL shorteners,
 IP-address URLs, insecure HTTP login links, urgency / threat
 language, impersonation of a bank / delivery company / support team,
 credential or payment requests, mismatched link text, and suspicious
-attachment / QR bait.
+attachment / QR bait. Email checks add sender display-name
+impersonation (name claims a brand the address is not from),
+lookalike sender domains, Reply-To / Return-Path / Message-ID
+domain mismatches, SPF / DKIM / DMARC failures from
+`Authentication-Results`, missing sender, and executable
+attachments.
+
+Authentication caveat to pass on: results are read from the file's
+`Authentication-Results` header, not looked up live. They are real
+evidence only if the user's own mail provider added that header
+when the mail arrived; a header in a file someone handed them
+could be forged. `pass` / `none` score nothing, and forwarding
+can break SPF/DKIM on genuine mail, so auth failures alone are
+Suspicious at most — they need corroborating signals.
 
 When reporting back, give: the verdict and score, each signal in
 plain language, and the concrete next step (do not click / do not log
@@ -89,6 +114,10 @@ in / contact the organisation through its official app or site).
   only and stores nothing that is pasted.
 - Do not click suspicious links yourself, log in on the user's
   behalf, or contact the sender. The detector analyses text only.
+- A full `.eml` file can contain personal details (addresses,
+  order numbers). Check the file the user points you at; do not
+  ask them to forward their whole mailbox, and do not quote
+  unrelated personal details from the headers back unnecessarily.
 - These are heuristic checks: a clumsy genuine message can trip a
   signal. Present the verdict as a second opinion, not a decision.
 
@@ -105,10 +134,19 @@ python detector.py --file examples/legit_example.txt
 
 python detector.py --url https://paypa1.com/login
 # Suspicious, score 25 (Lookalike Domain: paypa1 vs paypal), exit 1
+
+python detector.py --eml examples/phishing_email.eml
+# Likely Phishing, score 146, exit 2
+# Headers: Sender Impersonation 20, Lookalike Sender Domain 25,
+# Reply-To Mismatch 15, SPF Fail 10, DKIM Fail 10, DMARC Fail 15
+# Body: Urgency 16, Impersonation 15, Credential Request 20
+
+python detector.py --eml examples/legit_email.eml
+# Safe, score 0, no signals, exit 0 (SPF/DKIM/DMARC pass)
 ```
 
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 30 tests
+python -m unittest discover -s tests -v   # 56 tests
 ```

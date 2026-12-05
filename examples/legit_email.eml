@@ -1,0 +1,28 @@
+Return-Path: <orders@northwindbooks.com>
+Received: from mail.northwindbooks.com (mail.northwindbooks.com [192.0.2.25])
+	by mx.example.com with ESMTPS id g7h8i9
+	for <alex@example.com>; Sat, 05 Dec 2026 09:15:00 -0800
+Authentication-Results: mx.example.com;
+	spf=pass smtp.mailfrom=northwindbooks.com;
+	dkim=pass header.d=northwindbooks.com;
+	dmarc=pass header.from=northwindbooks.com
+From: "Northwind Books" <orders@northwindbooks.com>
+Reply-To: <support@northwindbooks.com>
+To: alex@example.com
+Subject: Your order #4821 has shipped
+Date: Sat, 05 Dec 2026 09:15:00 -0800
+Message-ID: <20261205091500.order4821@northwindbooks.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hello Alex,
+
+Thank you for your order #4821 from Northwind Books. Your order
+has shipped and is expected to arrive on Friday.
+
+You can track your order here:
+https://northwindbooks.com/orders/4821
+
+Thank you for shopping with us.
+
+Northwind Books customer service

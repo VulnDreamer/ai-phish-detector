@@ -1,4 +1,4 @@
-"""Heuristic detectors for ai-phish-detector v1.
+"""Heuristic text/URL detectors for ai-phish-detector.
 
 Fast, explainable, score-based rules. No network, no API key, no
 model is required by default.
@@ -185,9 +185,9 @@ def _hostname(url):
 
 
 def _registrable_domain(host):
-    """Rough registrable domain: last two labels (good enough for v1).
+    """Rough registrable domain: last two labels (the documented approximation).
 
-    v1 does not fetch the public suffix list (that would need a
+    the detector does not fetch the public suffix list (that would need a
     network call or a bundled list); two labels is the documented
     approximation in the README.
     """

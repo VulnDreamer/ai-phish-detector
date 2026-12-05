@@ -10,15 +10,17 @@ cd ai-phish-detector
 python detector.py --file examples/phishing_example.txt   # Likely Phishing, score 66
 python detector.py --file examples/legit_example.txt      # Safe, score 0
 python detector.py --url https://paypa1.com/login         # Suspicious, score 25
+python detector.py --eml examples/phishing_email.eml       # Likely Phishing, score 146
+python detector.py --eml examples/legit_email.eml          # Safe, score 0
 python web.py                                              # web UI: http://127.0.0.1:8000
 ```
 
-Paste a message, email, or SMS — or a single URL — and find out
-whether it is likely phishing. You get a verdict, a score, and a
+Paste a message, email, or SMS — or a single URL, or a whole
+`.eml` email file — and find out whether it is likely phishing. You get a verdict, a score, and a
 plain-language reason for every signal, so you can see *why* it
 looks suspicious instead of just trusting a number.
 
-v1 is rule-based: fast, explainable, and it needs **no API key**
+It is rule-based: fast, explainable, and it needs **no API key**
 by default. A local, no-network triage step cuts false positives,
 and an optional OpenAI-compatible LLM explanation can be enabled
 (see "LLM explanation" below). Nothing is uploaded in default
@@ -38,7 +40,7 @@ these checks" — it cannot prove a message is safe. If you were
 not expecting the message, verify through the organisation's
 official site or app, even when the verdict is Safe.
 
-## What v1 detects
+## What it detects
 
 | Signal | Severity | Score | Example |
 | --- | --- | --- | --- |
@@ -51,6 +53,15 @@ official site or app, even when the verdict is Safe.
 | Credential / Payment Request | High/Medium | up to 20 | asks for a password, verification code, card number, or payment |
 | Mismatched Link Text | High | 25 | link text shows `paypal.com` but goes to another domain |
 | Suspicious Attachment / QR Bait | Medium | 10 | "download the attachment", "scan the QR code to verify" |
+| Sender Impersonation | High | 20 | display name says "PayPal Support" but the address is not `@paypal.com` |
+| Lookalike Sender Domain | High/Medium | 15–25 | mail from `security@paypa1.com` |
+| Reply-To Mismatch | Medium | 15 | replies would go to a different domain than the sender |
+| Return-Path / Message-ID Mismatch | Medium | 10 each | bounce address or Message-ID minted under another domain |
+| SPF Fail / Softfail | Medium/Low | 10 / 5 | `Authentication-Results: spf=fail` |
+| DKIM Fail | Medium | 10 | `dkim=fail` — signature does not verify |
+| DMARC Fail | Medium | 15 | `dmarc=fail` — fails the From domain's own anti-spoofing policy |
+| Missing Sender | Medium | 10 | no usable `From` address in the headers |
+| Executable Attachment | High | 20 | an `.exe` / `.scr` / `.ps1` attachment |
 
 Notes:
 
@@ -67,6 +78,59 @@ Notes:
   (PayPal, Google, Apple, Amazon, Microsoft, Netflix, banks,
   delivery companies, and others) and their exact official
   domains. A link to the exact official domain is never flagged.
+
+## Checking an email file (.eml)
+
+Most mail apps can save a message as an `.eml` file (in Gmail:
+open the message → ⋮ → "Download message"; in Outlook: drag the
+message to a folder, or "Save As"). Then:
+
+```bash
+python detector.py --eml message.eml
+python detector.py --file message.eml   # .eml extension auto-detected
+python detector.py --eml message.eml --json
+```
+
+Header analysis runs on top of the usual subject/body checks. It
+extracts the From display name and address, Reply-To,
+Return-Path, Message-ID domain, the SPF / DKIM / DMARC results
+recorded in `Authentication-Results`, the Received chain (hop
+count and domains), body links, and attachment filenames — then
+scores sender impersonation, lookalike sender domains, domain
+mismatches, authentication failures, and executable attachments
+(see the signal table above). The report shows a short header
+summary; JSON output adds an `email` object with the parsed
+fields.
+
+Pasting raw headers / `.eml` content also works everywhere plain
+text does: as a CLI argument, on stdin, and in the web UI paste
+box. Input that starts with a block of email headers is detected
+automatically; ordinary pasted messages are still checked as
+plain text.
+
+Two things to know:
+
+- `pass` and `none` authentication results score nothing. Plenty
+  of genuine mail has no DKIM/DMARC result, and a pass is the
+  absence of a problem, not proof of safety.
+- Domain comparisons use the registrable domain, so
+  `noreply@mail.paypal.com` and `support@paypal.com` count as the
+  same sender, while `support@paypa1.com` does not. Reply-To /
+  Return-Path mismatches are Medium, not High: mailing lists,
+  helpdesks, and email service providers legitimately send with
+  differing domains. They matter when they stack with auth
+  failures and a credential request.
+
+Verified examples (both fictional):
+
+- `examples/phishing_email.eml` — **Likely Phishing, score 146**,
+  exit code 2. Headers: Sender Impersonation 20, Lookalike Sender
+  Domain 25, Reply-To Mismatch 15, SPF Fail 10, DKIM Fail 10,
+  DMARC Fail 15. Body: Urgency 16, Impersonation 15, Credential
+  Request 20. (The body link points to the same lookalike domain
+  as the sender, so it is counted once, not twice.)
+- `examples/legit_email.eml` — **Safe, score 0**, no signals,
+  exit code 0. SPF/DKIM/DMARC all pass and every domain matches.
 
 ## LLM explanation
 
@@ -117,6 +181,9 @@ python detector.py --file examples/phishing_example.txt
 # Check a single URL
 python detector.py --url https://paypa1.com/login
 
+# Check an email file, including headers (SPF/DKIM/DMARC, Reply-To, ...)
+python detector.py --eml message.eml
+
 # Pipe a message on stdin
 echo "Your account will be suspended..." | python detector.py
 
@@ -134,7 +201,9 @@ Phishing — so scripts can branch on the verdict.
 ## Web UI
 
 No terminal needed: start the local web UI and paste a message,
-email, SMS, or single URL into the page.
+email, SMS, single URL, or raw email headers / `.eml` content
+into the page. Pasted headers are detected automatically and get
+the same header analysis as `--eml`.
 
 ```bash
 python web.py            # then open http://127.0.0.1:8000
@@ -142,8 +211,8 @@ python web.py --port 9000
 ```
 
 You get the same verdict, score, and plain-language reasons as the
-CLI, with one-click examples (phishing / legit / lookalike link) to
-try first.
+CLI, with one-click examples (phishing / legit / lookalike link /
+phishing email) to try first.
 
 Privacy is the same as the CLI: the server binds to `127.0.0.1`
 (this machine only), makes no network calls, loads no external
@@ -191,6 +260,10 @@ details. ...
 JSON output has the same fields: `verdict`, `score`, `advice`,
 and `signals[]` with `type`, `severity`, `score`, `title`,
 `explanation`, `advice`, and `evidence` when a link is involved.
+Email checks add an `email` object: `from`, `from_display`,
+`reply_to`, `return_path`, `message_id_domain`, `subject`,
+`authentication` (`spf` / `dkim` / `dmarc`), `received_hops`,
+`received_domains`, `links`, and `attachments`.
 
 ## Privacy
 
@@ -206,13 +279,20 @@ and `signals[]` with `type`, `severity`, `score`, `title`,
 - These are heuristic checks, not a guarantee. A clever phishing
   message can pass them, and a clumsy genuine message can trip
   one. Treat the verdict as a second opinion, not a decision.
-- v1 cannot tell whether a domain was registered recently, or
+- It cannot tell whether a domain was registered recently, or
   whether it is on a blocklist — both need network lookups, and
-  v1 deliberately makes none by default. That is the most useful
+  it deliberately makes none by default. That is the most useful
   future improvement (domain-age / reputation check, opt-in).
 - The lookalike check uses the last two domain labels as the
   registrable domain (a rough approximation; it does not fetch
   the public suffix list).
+- Email authentication results are read from the file's
+  `Authentication-Results` header — nothing is looked up live.
+  They are only as trustworthy as that header: one your own mail
+  provider added when the mail arrived is real evidence; one in
+  a file someone handed you could be forged. Forwarding can also
+  break SPF/DKIM on genuine mail, which is why auth failures are
+  Medium and need corroborating signals to reach Likely Phishing.
 
 ## Tests
 
@@ -220,11 +300,14 @@ and `signals[]` with `type`, `severity`, `score`, `title`,
 python -m unittest discover -s tests -v
 ```
 
-30 tests, all passing. They cover every rule, both examples,
-local triage (a genuine brand message linking to its official
-domain is not impersonation), the no-key LLM fallback, JSON /
-text reports, the CLI (text, file, URL, stdin, exit codes), and
-the web UI payload handling.
+56 tests, all passing. They cover every rule, the text and
+`.eml` examples, email header parsing (auth results, mismatches,
+display-name impersonation, HTML bodies, executable attachments,
+malformed mail), local triage (a genuine brand message linking
+to its official domain is not impersonation), the no-key LLM
+fallback, JSON / text reports, the CLI (text, file, URL, `--eml`,
+stdin, exit codes), and the web UI payload handling (including
+pasted raw headers).
 
 Verified results:
 
@@ -235,6 +318,10 @@ Verified results:
   exit code 0.
 - `https://paypa1.com/login` — **Suspicious, score 25**
   (Lookalike Domain), exit code 1.
+- `examples/phishing_email.eml` — **Likely Phishing, score 146**
+  (header signals 95 + body signals 51), exit code 2.
+- `examples/legit_email.eml` — **Safe, score 0**, no signals,
+  exit code 0.
 
 ## Project layout
 
@@ -245,19 +332,31 @@ skills/ai-phish-detector/
   SKILL.md                    # Agent Skill for AI assistants
 src/ai_phish_detector/
   detector.py                 # orchestration: score signals, decide verdict
-  rules.py                    # v1 detectors (8 signal types)
+  rules.py                    # text/URL detectors (8 signal types)
+  email_headers.py            # .eml parsing + header signals (SPF/DKIM/DMARC, ...)
   report.py                   # text + JSON report rendering
   llm.py                      # LocalTriage (default), NullTriage, OpenAITriage
 examples/
   phishing_example.txt        # fictional fake bank message, Likely Phishing (66)
   legit_example.txt           # ordinary order confirmation, Safe (0)
+  phishing_email.eml          # fictional spoofed email, Likely Phishing (146)
+  legit_email.eml             # ordinary order email, auth pass, Safe (0)
 tests/
   test_detector.py            # unittest, stdlib only
+  test_email.py               # .eml header analysis tests
   test_web.py                 # web UI payload tests
 ```
 
 ## Version
 
+- **v0.2.0** — Email header analysis for `.eml` files
+  (`--eml`, `--file` auto-detect, pasted raw headers in CLI and
+  web UI): sender display-name impersonation, lookalike sender
+  domain, Reply-To / Return-Path / Message-ID domain mismatches,
+  SPF / DKIM / DMARC results from `Authentication-Results`,
+  Received-chain summary, executable-attachment detection, and an
+  `email` object in JSON reports. Existing message/URL scores
+  are unchanged (66 / 0 / 25).
 - **v1 (0.1.0)** — Score-based phishing detection for pasted
   messages and single URLs: 8 signal types, Safe / Suspicious /
   Likely Phishing verdicts, local triage by default, optional
@@ -267,12 +366,11 @@ tests/
 
 ## Roadmap
 
-- Email header analysis for `.eml` files (sender spoofing,
-  Reply-To mismatch, SPF / DKIM / DMARC results)
 - Opt-in domain-age / reputation check (needs network; off by default)
 - More brands and more impersonation patterns
 
 ## Contributors
 
 - KeyStone / Kidani (VulnDreamer) — project owner, direction and security review
-- Muse — built v1 detector, rules, reports, tests, web UI and skill
+- Muse — built v1 detector, rules, reports, tests, web UI and skill;
+  v0.2.0 email header analysis

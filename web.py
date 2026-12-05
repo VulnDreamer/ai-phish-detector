@@ -7,6 +7,8 @@ Run:
 
 Paste a message, email, SMS, or a single URL into the page and get
 the same verdict, score, and plain-language reasons as the CLI.
+Pasting raw email headers / .eml content also works: the headers
+(sender, Reply-To, SPF / DKIM / DMARC results) are analysed too.
 
 Privacy: the server binds to 127.0.0.1 by default, makes no network
 calls, loads no external assets, and keeps nothing you paste. The
@@ -28,7 +30,9 @@ from ai_phish_detector import __version__  # noqa: E402
 from ai_phish_detector.detector import check  # noqa: E402
 from ai_phish_detector.report import build_report  # noqa: E402
 
-MAX_TEXT_CHARS = 20_000
+# Generous enough for a pasted .eml file (headers + HTML body);
+# still bounded so a huge paste cannot tie up the local server.
+MAX_TEXT_CHARS = 100_000
 
 PAGE = """<!DOCTYPE html>
 <html lang="en">
@@ -58,17 +62,21 @@ PAGE = """<!DOCTYPE html>
 <body>
 <main>
   <h1>AI Phish Detector</h1>
-  <p class="sub">Paste a suspicious message, email, SMS, or link. Get a verdict and the reasons why.</p>
-  <textarea id="text" placeholder="Paste the message or link here…"></textarea>
+  <p class="sub">Paste a suspicious message, email, SMS, or link — or raw email
+  headers / .eml content to check the sender and SPF / DKIM / DMARC results too.
+  Get a verdict and the reasons why.</p>
+  <textarea id="text" placeholder="Paste the message, link, or raw email (.eml) here…"></textarea>
   <div class="row">
     <button class="primary" id="check">Check</button>
     <button data-example="phishing">Try a phishing example</button>
     <button data-example="legit">Try a normal example</button>
     <button data-example="url">Try a lookalike link</button>
+    <button data-example="email">Try a phishing email (.eml)</button>
   </div>
   <section id="result" aria-live="polite">
     <p id="verdict"></p>
     <p id="advice"></p>
+    <p id="emailinfo" class="note"></p>
     <div id="signals"></div>
   </section>
   <p class="note">Runs locally on your machine — nothing you paste is uploaded or stored.
@@ -85,7 +93,16 @@ const EXAMPLES = {
     "has shipped and is expected to arrive on Friday.\\n\\nYou can track your order here:\\n" +
     "https://northwindbooks.com/orders/4821\\n\\nThank you for shopping with us.\\n\\n" +
     "Northwind Books customer service",
-  url: "https://paypa1.com/login"
+  url: "https://paypa1.com/login",
+  email: "Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=paypa1.com; " +
+    "dkim=fail header.d=paypa1.com; dmarc=fail header.from=paypa1.com\\n" +
+    "From: \\"PayPal Support\\" <security@paypa1.com>\\n" +
+    "Reply-To: <support@paypa1-help.example.net>\\n" +
+    "Subject: Urgent: verify immediately or your account will be suspended\\n" +
+    "Message-ID: <abc123@paypa1.com>\\n\\n" +
+    "Dear customer,\\n\\nYour PayPal account will be suspended within 24 hours. " +
+    "Verify immediately at https://paypa1.com/login and log in with your password " +
+    "and verification code.\\n\\nPayPal Support Team"
 };
 const textEl = document.getElementById("text");
 document.querySelectorAll("[data-example]").forEach(btn => {
@@ -101,6 +118,7 @@ async function run() {
   box.style.display = "block";
   verdictEl.className = ""; verdictEl.textContent = "Checking…";
   adviceEl.textContent = ""; signalsEl.replaceChildren();
+  document.getElementById("emailinfo").textContent = "";
   let data;
   try {
     const resp = await fetch("/api/check", {
@@ -119,6 +137,18 @@ async function run() {
   verdictEl.className = data.verdict === "Safe" ? "safe"
     : data.verdict === "Suspicious" ? "suspicious" : "phishing";
   adviceEl.textContent = data.advice;
+  const emailEl = document.getElementById("emailinfo");
+  if (data.email) {
+    const a = data.email.authentication || {};
+    const auth = ["spf", "dkim", "dmarc"]
+      .map(m => m.toUpperCase() + " " + (a[m] || "no result")).join(", ");
+    emailEl.textContent = "Email headers — From: " + (data.email.from || "unknown") +
+      (data.email.reply_to ? " · Reply-To: " + data.email.reply_to : "") +
+      " · Authentication: " + auth +
+      " (as recorded in the pasted headers)";
+  } else {
+    emailEl.textContent = "";
+  }
   if (!data.signals.length) {
     const p = document.createElement("p");
     p.textContent = "No phishing signals found.";

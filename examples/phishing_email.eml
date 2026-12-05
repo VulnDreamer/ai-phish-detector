@@ -1,0 +1,30 @@
+Return-Path: <security@paypa1.com>
+Received: from mail.paypa1.com (mail.paypa1.com [203.0.113.10])
+	by mx.example.com with ESMTP id a1b2c3
+	for <alex@example.com>; Sat, 05 Dec 2026 08:00:00 -0800
+Received: from unknown (unknown [198.51.100.23])
+	by mail.paypa1.com with ESMTP id d4e5f6
+	for <alex@example.com>; Sat, 05 Dec 2026 07:59:41 -0800
+Authentication-Results: mx.example.com;
+	spf=fail (sender IP is 203.0.113.10) smtp.mailfrom=paypa1.com;
+	dkim=fail header.d=paypa1.com;
+	dmarc=fail header.from=paypa1.com
+From: "PayPal Support" <security@paypa1.com>
+Reply-To: <support@paypa1-help.example.net>
+To: alex@example.com
+Subject: Urgent: verify immediately or your account will be suspended
+Date: Sat, 05 Dec 2026 08:00:00 -0800
+Message-ID: <20261205080000.abc123@paypa1.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Dear customer,
+
+Your PayPal account will be suspended within 24 hours. Verify
+immediately at https://paypa1.com/login or your account will be
+closed. This is your final notice.
+
+Log in with your password and enter the verification code sent to
+your phone to confirm your account.
+
+PayPal Support Team

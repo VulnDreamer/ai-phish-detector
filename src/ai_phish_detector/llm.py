@@ -1,4 +1,4 @@
-"""Local / LLM explanation for v1.
+"""Local / LLM explanation.
 
 Triage interface (all classes share it):
 
