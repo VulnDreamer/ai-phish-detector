@@ -1,5 +1,17 @@
 # AI Phish Detector
 
+[![CI](https://github.com/VulnDreamer/ai-phish-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/VulnDreamer/ai-phish-detector/actions/workflows/ci.yml)
+
+## Try it in 10 seconds
+
+```bash
+git clone https://github.com/VulnDreamer/ai-phish-detector.git
+cd ai-phish-detector
+python detector.py --file examples/phishing_example.txt   # Likely Phishing, score 66
+python detector.py --file examples/legit_example.txt      # Safe, score 0
+python detector.py --url https://paypa1.com/login         # Suspicious, score 25
+```
+
 Paste a message, email, or SMS — or a single URL — and find out
 whether it is likely phishing. You get a verdict, a score, and a
 plain-language reason for every signal, so you can see *why* it
