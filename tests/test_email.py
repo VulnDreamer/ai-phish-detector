@@ -91,7 +91,7 @@ class TestEmailVerdicts(unittest.TestCase):
     def test_report_includes_email_summary(self):
         raw = (ROOT / "examples" / "phishing_email.eml").read_bytes()
         report = build_report(check_email(raw), version=__version__)
-        self.assertEqual(report["version"], "0.2.0")
+        self.assertEqual(report["version"], "0.3.0")
         self.assertEqual(report["email"]["from"], "security@paypa1.com")
         self.assertEqual(report["email"]["authentication"]["dmarc"], "fail")
         text = render_text(report)
@@ -99,7 +99,7 @@ class TestEmailVerdicts(unittest.TestCase):
         self.assertIn("SPF fail, DKIM fail, DMARC fail", text)
 
     def test_version_bumped(self):
-        self.assertEqual(__version__, "0.2.0")
+        self.assertEqual(__version__, "0.3.0")
 
 
 class TestAuthSignals(unittest.TestCase):
@@ -287,7 +287,7 @@ class TestEmailCLI(unittest.TestCase):
         data = json.loads(proc.stdout)
         self.assertEqual(data["verdict"], "Likely Phishing")
         self.assertEqual(data["score"], 146)
-        self.assertEqual(data["version"], "0.2.0")
+        self.assertEqual(data["version"], "0.3.0")
         self.assertEqual(data["email"]["authentication"]["spf"], "fail")
 
     def test_cli_eml_legit_exit_0(self):

@@ -232,6 +232,56 @@ the check, the exact commands and exit codes, how to explain the
 verdict, and the safety boundaries (never ask for passwords or
 codes; Safe is not a guarantee).
 
+## Use as an MCP server
+
+AI assistants that speak the
+[Model Context Protocol](https://modelcontextprotocol.io) (Claude
+Desktop, Claude Code, Cursor, and other MCP clients) can call the
+detector as tools. `mcp_server.py` is a stdio JSON-RPC 2.0 MCP
+server written with the Python standard library only — no `mcp`
+SDK, no third-party dependencies, no network, and nothing pasted
+is stored or logged.
+
+Add it to your MCP client's config (adjust the path to where you
+cloned this repo):
+
+```json
+{
+  "mcpServers": {
+    "ai-phish-detector": {
+      "command": "python",
+      "args": ["/path/to/ai-phish-detector/mcp_server.py"]
+    }
+  }
+}
+```
+
+(Use `python3` instead of `python` if that is what your system
+calls it.) The client launches the server and talks to it over
+stdin/stdout; there is nothing to run by hand.
+
+Tools:
+
+| Tool | Argument | What it does |
+| --- | --- | --- |
+| `check_message` | `text` | Check a pasted message / email / SMS (raw headers auto-detected) |
+| `check_url` | `url` | Check a single URL — analysed as text, never fetched |
+| `check_email` | `raw` | Check raw `.eml` content, headers included (SPF/DKIM/DMARC, Reply-To, ...) |
+
+Each tool returns the same report as the CLI `--json` output
+(`verdict`, `score`, `advice`, `signals[]`, plus `email` for
+`check_email`) as both text content and `structuredContent`.
+
+Safety notes (also in every tool description, so the assistant
+sees them): a **Safe verdict is not a guarantee** — it only means
+these checks found nothing suspicious, so verify unexpected
+messages through the organisation's official site or app. Do not
+click links in a suspicious message, and never ask the user for a
+password, verification code, or card details. For `check_email`,
+SPF/DKIM/DMARC results come from the `Authentication-Results`
+header in the pasted content, not a live lookup — trustworthy
+only if the user's own mail provider added that header.
+
 ## Example output
 
 ```
@@ -300,14 +350,16 @@ Email checks add an `email` object: `from`, `from_display`,
 python -m unittest discover -s tests -v
 ```
 
-56 tests, all passing. They cover every rule, the text and
+71 tests, all passing. They cover every rule, the text and
 `.eml` examples, email header parsing (auth results, mismatches,
 display-name impersonation, HTML bodies, executable attachments,
 malformed mail), local triage (a genuine brand message linking
 to its official domain is not impersonation), the no-key LLM
 fallback, JSON / text reports, the CLI (text, file, URL, `--eml`,
-stdin, exit codes), and the web UI payload handling (including
-pasted raw headers).
+stdin, exit codes), the web UI payload handling (including
+pasted raw headers), and the MCP server (initialize, tools/list,
+all three tools against the verified examples, JSON-RPC error
+codes, garbage input, and a real stdio subprocess round trip).
 
 Verified results:
 
@@ -328,6 +380,7 @@ Verified results:
 ```
 detector.py                   # CLI entry point
 web.py                        # local web UI (127.0.0.1 only, stdlib only)
+mcp_server.py                 # MCP server (stdio JSON-RPC, stdlib only)
 skills/ai-phish-detector/
   SKILL.md                    # Agent Skill for AI assistants
 src/ai_phish_detector/
@@ -345,10 +398,16 @@ tests/
   test_detector.py            # unittest, stdlib only
   test_email.py               # .eml header analysis tests
   test_web.py                 # web UI payload tests
+  test_mcp.py                 # MCP server / JSON-RPC tests
 ```
 
 ## Version
 
+- **v0.3.0** — MCP server (`mcp_server.py`): stdio JSON-RPC 2.0,
+  standard library only (no `mcp` SDK), exposing `check_message`,
+  `check_url`, and `check_email` tools with the same verdicts,
+  scores, and safety notes as the CLI. Existing message/URL/email
+  scores are unchanged (66 / 0 / 25 / 146 / 0).
 - **v0.2.0** — Email header analysis for `.eml` files
   (`--eml`, `--file` auto-detect, pasted raw headers in CLI and
   web UI): sender display-name impersonation, lookalike sender
@@ -373,4 +432,4 @@ tests/
 
 - KeyStone / Kidani (VulnDreamer) — project owner, direction and security review
 - Muse — built v1 detector, rules, reports, tests, web UI and skill;
-  v0.2.0 email header analysis
+  v0.2.0 email header analysis; v0.3.0 MCP server

@@ -70,6 +70,35 @@ environment. Without a key it falls back silently to local triage.
 `--no-llm` shows raw rule signals. Never put a key in a command,
 file, or report — environment variables only.
 
+## Use as an MCP server (preferred when available)
+
+If your client supports MCP, prefer the tools over shelling out to
+the CLI — same detector, same verdicts and scores, structured
+output. `mcp_server.py` in the repo root is a stdio JSON-RPC MCP
+server (Python standard library only, no SDK, no network, nothing
+stored). Client config:
+
+```json
+{
+  "mcpServers": {
+    "ai-phish-detector": {
+      "command": "python",
+      "args": ["/path/to/ai-phish-detector/mcp_server.py"]
+    }
+  }
+}
+```
+
+Tools: `check_message` (`text` — pasted message/email/SMS, raw
+headers auto-detected), `check_url` (`url` — analysed as text,
+never fetched), and `check_email` (`raw` — raw `.eml` content
+with header analysis: sender impersonation, Reply-To mismatch,
+SPF/DKIM/DMARC). Each returns the CLI `--json` report (`verdict`,
+`score`, `advice`, `signals[]`, plus `email` for `check_email`)
+as text content and `structuredContent`. The safety boundaries
+below apply exactly as with the CLI — Safe is not a guarantee,
+never ask for passwords or codes, do not click links.
+
 ## Interpreting the verdict
 
 | Verdict | Score | Meaning |
@@ -148,5 +177,5 @@ python detector.py --eml examples/legit_email.eml
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 56 tests
+python -m unittest discover -s tests -v   # 71 tests
 ```

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 
-def build_report(result, version="0.2.0"):
+def build_report(result, version="0.3.0"):
     """Build a report dict from a :class:`Result`."""
     data = result.to_dict()
     return {
