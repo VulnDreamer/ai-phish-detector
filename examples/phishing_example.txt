@@ -1,0 +1,19 @@
+# Deliberately fake phishing example — DO NOT use as a real message.
+# This is a fictional example written for testing the detector.
+# It should be judged "Likely Phishing": it combines a lookalike
+# hyphenated bank domain, urgency / threat language, impersonation
+# of a bank, and a request for a password and verification code.
+#
+# (The bank, the domain, and the wording are invented. No real
+# email was copied.)
+
+Dear customer,
+
+Your Meridian Bank account will be suspended within 24 hours.
+Verify immediately at https://meridian-bank-secure-login.com/verify
+or your account will be closed. This is your final notice.
+
+Log in with your password and enter the verification code sent to
+your phone to confirm your account.
+
+Meridian Bank Security Team
