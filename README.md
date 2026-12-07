@@ -430,6 +430,6 @@ tests/
 
 ## Contributors
 
-- KeyStone / Kidani (VulnDreamer) — project owner, direction and security review
+- KeyStone (VulnDreamer) — project owner, direction and security review
 - Muse — built v1 detector, rules, reports, tests, web UI and skill;
   v0.2.0 email header analysis; v0.3.0 MCP server
