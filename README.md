@@ -222,6 +222,36 @@ or verification codes into it — or anywhere. And a Safe verdict is
 not a guarantee: it only means the message looks safe based on
 these checks.
 
+## Browser extension (Chrome / Edge)
+
+Check a link without leaving the page: right-click any link →
+**“用 ai-phish-detector 检查此链接”** and get the score, verdict,
+and a reason for every signal in a card on the page. The toolbar
+popup checks pasted links/messages or the current tab, and an
+optional hover warning (on by default, toggleable in the popup)
+flags links scoring Suspicious or worse when your mouse rests on
+them — ordinary links stay quiet.
+
+The extension (`browser-extension/`, Manifest V3) runs the same
+rules and scoring as the CLI — a JavaScript port of `rules.py`
+plus local triage, parity-tested against the Python examples
+(`paypal.com@evil.com/login` → Suspicious 40, `paypa1.com` →
+Suspicious 25, `www.paypal.com` → Safe 0). It is fully local:
+no network calls, no data collection, nothing you check is
+stored, and links are analysed as text, never fetched.
+
+Install (not on the Chrome Web Store yet — load unpacked):
+
+1. Clone this repo and generate the icon PNGs (the repo stores
+   text sources only; a stdlib script draws them):
+   `python browser-extension/make_icons.py`
+2. Open `chrome://extensions` (Edge: `edge://extensions`) and
+   enable **Developer mode**.
+3. **Load unpacked** → select the `browser-extension/` folder.
+
+See [`browser-extension/README.md`](browser-extension/README.md)
+for details and the permission-by-permission privacy notes.
+
 ## Use as an AI skill
 
 AI assistants (Muse, Codex, and other Agent Skills–compatible
@@ -351,7 +381,7 @@ Email checks add an `email` object: `from`, `from_display`,
 python -m unittest discover -s tests -v
 ```
 
-76 tests, all passing. They cover every rule, the text and
+81 tests, all passing. They cover every rule, the text and
 `.eml` examples, email header parsing (auth results, mismatches,
 display-name impersonation, HTML bodies, executable attachments,
 malformed mail), local triage (a genuine brand message linking
@@ -360,7 +390,10 @@ fallback, JSON / text reports, the CLI (text, file, URL, `--eml`,
 stdin, exit codes), the web UI payload handling (including
 pasted raw headers), and the MCP server (initialize, tools/list,
 all three tools against the verified examples, JSON-RPC error
-codes, garbage input, and a real stdio subprocess round trip).
+codes, garbage input, and a real stdio subprocess round trip),
+and the browser extension (manifest/file checks, no-network
+guarantees, and — when Node is available — the JS rule-parity
+suite, 13 tests scoring identically to Python).
 
 Verified results:
 
@@ -382,6 +415,14 @@ Verified results:
 detector.py                   # CLI entry point
 web.py                        # local web UI (127.0.0.1 only, stdlib only)
 mcp_server.py                 # MCP server (stdio JSON-RPC, stdlib only)
+browser-extension/            # Chrome/Edge MV3 extension (right-click link check)
+  manifest.json               #   permissions: contextMenus/scripting/storage/...
+  detector.js                 #   JS port of rules.py + local triage (parity-tested)
+  background.js               #   context menus + in-page result card
+  popup.html / popup.js       #   toolbar popup: paste link/message to check
+  content.js                  #   hover warning for Suspicious+ links
+  make_icons.py               #   generates Klein blue shield icon PNGs (stdlib)
+  tests/detector.test.js      #   Node parity tests vs Python scores
 skills/ai-phish-detector/
   SKILL.md                    # Agent Skill for AI assistants
 src/ai_phish_detector/
@@ -400,10 +441,23 @@ tests/
   test_email.py               # .eml header analysis tests
   test_web.py                 # web UI payload tests
   test_mcp.py                 # MCP server / JSON-RPC tests
+  test_browser_extension.py   # extension files + JS parity (via Node)
 ```
 
 ## Version
 
+- **v0.5.0** — Browser extension (`browser-extension/`, Chrome /
+  Edge Manifest V3): right-click any link (or selected text, or
+  the current page) for an in-page result card with score,
+  verdict, and per-signal reasons; toolbar popup to paste a
+  link/message; optional hover warning that only appears for
+  Suspicious-or-worse links. The JS rule engine is a parity-tested
+  port of `rules.py` + local triage (same scores: `@` trick 40,
+  `paypa1.com` 25, official domain 0, examples 66 / 0). Fully
+  local — no network, no data collection, links never fetched.
+  Install via Developer mode → Load unpacked. Existing
+  message/URL/email scores are unchanged (66 / 0 / 25 / 146 / 0);
+  81 Python tests + 13 Node parity tests.
 - **v0.4.0** — Deceptive URL detection: the `@` userinfo trick
   (`https://paypal.com@evil.example/login`, where everything
   before the `@` is just a username and the real host follows
@@ -442,4 +496,4 @@ tests/
 - KeyStone (VulnDreamer) — project owner, direction and security review
 - Muse — built v1 detector, rules, reports, tests, web UI and skill;
   v0.2.0 email header analysis; v0.3.0 MCP server;
-  v0.4.0 deceptive-URL detection
+  v0.4.0 deceptive-URL detection; v0.5.0 browser extension

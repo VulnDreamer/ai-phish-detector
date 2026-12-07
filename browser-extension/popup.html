@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ai-phish-detector</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    width: 380px; margin: 0; padding: 14px 16px 16px;
+    font: 14px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: #ffffff; color: #000000;
+  }
+  h1 { font-size: 17px; margin: 0; color: #002FA7; }
+  .sub { font-size: 12px; color: #444; margin: 2px 0 12px; }
+  textarea {
+    width: 100%; min-height: 74px; resize: vertical;
+    border: 2px solid #002FA7; border-radius: 10px;
+    padding: 9px 10px; font: inherit; font-size: 13px;
+  }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button {
+    border: 0; border-radius: 8px; cursor: pointer;
+    padding: 8px 14px; font: inherit; font-weight: 700;
+    background: #002FA7; color: #ffffff;
+  }
+  button.secondary { background: #ffffff; color: #002FA7; border: 2px solid #002FA7; }
+  button.example {
+    background: #eef2ff; color: #000; border: 1px solid #002FA7;
+    font-weight: 400; font-size: 12px; padding: 5px 9px;
+  }
+  label.toggle { display: flex; gap: 7px; align-items: center; margin-top: 12px; font-size: 13px; }
+  #result { margin-top: 14px; }
+  .verdict { font-size: 21px; font-weight: 800; }
+  .scale { font-size: 12px; color: #444; }
+  .signal { border-top: 1px solid #ddd; padding: 9px 0; }
+  .signal .head { font-weight: 700; }
+  .signal .todo { color: #002FA7; margin-top: 3px; }
+  .advice { font-size: 12.5px; color: #333; border-top: 1px solid #ddd; padding-top: 8px; }
+  .privacy { font-size: 12px; color: #555; margin-top: 14px; }
+</style>
+</head>
+<body>
+  <h1>ai-phish-detector</h1>
+  <p class="sub">粘贴链接或整条消息，本地检查是否像钓鱼。也可以在网页上右键链接检查。</p>
+
+  <textarea id="input" placeholder="粘贴链接 / 短信 / 邮件内容…（不要粘贴真实密码或验证码）"></textarea>
+  <div class="row">
+    <button id="check">检查</button>
+    <button id="check-tab" class="secondary">检查当前页面链接</button>
+  </div>
+  <div class="row">
+    <button class="example" data-example="https://paypal.com@evil.com/login">试试 @ 障眼法</button>
+    <button class="example" data-example="https://paypa1.com/login">试试 paypa1</button>
+    <button class="example" data-example="https://www.paypal.com/login">试试官网</button>
+  </div>
+
+  <label class="toggle">
+    <input type="checkbox" id="hover-toggle">
+    悬停链接时提示风险（只在可疑时弹出）
+  </label>
+
+  <div id="result" aria-live="polite"></div>
+
+  <p class="privacy">
+    隐私：纯本地规则检查，不联网、不收集数据、不保存你检查的内容，
+    链接只按文本分析、从不访问。Safe 只表示这些检查没发现问题，不是保证。
+  </p>
+
+  <script src="detector.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

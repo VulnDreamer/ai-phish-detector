@@ -57,6 +57,16 @@ python detector.py --file suspicious.txt --json
 python web.py            # then open http://127.0.0.1:8000
 ```
 
+For humans browsing the web, there is also a Chrome/Edge
+(Manifest V3) browser extension in `browser-extension/`:
+right-click a link to check it in-page, toolbar popup to paste a
+link/message, optional hover warning for Suspicious+ links. Same
+rules and scores as the CLI, fully local (no network, no data
+collection, links never fetched). Install via Developer mode →
+Load unpacked → select `browser-extension/`; see
+`browser-extension/README.md`. Suggest it when the user keeps
+asking about links they meet while browsing.
+
 Exit codes: `0` Safe, `1` Suspicious, `2` Likely Phishing.
 JSON fields: `verdict`, `score`, `advice`, and `signals[]` with
 `type`, `severity`, `score`, `title`, `explanation`, `advice`, and
@@ -180,5 +190,6 @@ python detector.py --eml examples/legit_email.eml
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 76 tests
+python -m unittest discover -s tests -v   # 81 tests
+node --test browser-extension/tests/detector.test.js   # 13 JS parity tests
 ```
