@@ -1,0 +1,16 @@
+# Ordinary, legitimate example — should be judged "Safe".
+# A normal order confirmation from a fictional online bookshop:
+# no urgency, no credential request, no impersonation, and the
+# link goes to the shop's own domain.
+
+Hello Alex,
+
+Thank you for your order #4821 from Northwind Books. Your order
+has shipped and is expected to arrive on Friday.
+
+You can track your order here:
+https://northwindbooks.com/orders/4821
+
+Thank you for shopping with us.
+
+Northwind Books customer service

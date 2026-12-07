@@ -1,4 +1,4 @@
-"""Tests for the MCP server (v0.5.0, stdlib unittest only).
+"""Tests for the MCP server (v0.5.1, stdlib unittest only).
 
 Covers the JSON-RPC handler directly (``handle_request``), the
 line-based ``serve`` loop with bad input, and a real subprocess
@@ -54,7 +54,7 @@ class TestInitializeAndDiscovery(unittest.TestCase):
         self.assertIn("tools", result["capabilities"])
         self.assertEqual(result["serverInfo"]["name"], "ai-phish-detector")
         self.assertEqual(result["serverInfo"]["version"], __version__)
-        self.assertEqual(__version__, "0.5.0")
+        self.assertEqual(__version__, "0.5.1")
 
     def test_initialize_unknown_protocol_falls_back(self):
         response = rpc("initialize", {"protocolVersion": "1999-01-01"})
@@ -208,7 +208,7 @@ class TestStdioSubprocess(unittest.TestCase):
                      for line in proc.stdout.splitlines() if line.strip()]
         self.assertEqual([r["id"] for r in responses], [1, 2, 3, 4, 5])
         self.assertEqual(
-            responses[0]["result"]["serverInfo"]["version"], "0.5.0")
+            responses[0]["result"]["serverInfo"]["version"], "0.5.1")
         self.assertEqual(len(responses[1]["result"]["tools"]), 3)
         report = tool_report(responses[2])
         self.assertEqual((report["verdict"], report["score"]),

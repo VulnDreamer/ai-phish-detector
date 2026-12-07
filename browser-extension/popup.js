@@ -2,7 +2,7 @@
 "use strict";
 
 const VERDICT_ZH = {
-  "Safe": "看起来安全",
+  "Safe": "未发现已知风险信号",
   "Suspicious": "可疑",
   "Likely Phishing": "很可能钓鱼",
 };
@@ -33,7 +33,7 @@ function render(result) {
   resultBox.appendChild(verdict);
   resultBox.appendChild(el(
     "div",
-    `${result.verdict}（0–19 安全 / 20–49 可疑 / 50+ 很可能钓鱼）`,
+    `${result.verdict}（0–19 未发现已知风险信号 / 20–49 可疑 / 50+ 很可能钓鱼）`,
     "scale"
   ));
 
@@ -83,13 +83,45 @@ document.querySelectorAll("[data-example]").forEach((button) => {
   });
 });
 
-// Hover-warning toggle, shared with the content script.
+// Hover warnings are OFF by default: they need all-sites access, so
+// turning the toggle on asks for the optional host permission first
+// (chrome.permissions.request, inside the click gesture) and only
+// then enables the dynamically registered content script. Turning
+// it off unregisters the script and hands the permission back.
+// Right-click / popup checks never need it (activeTab is enough).
+const HOVER_ORIGINS = ["http://*/*", "https://*/*"];
 const hoverToggle = document.getElementById("hover-toggle");
-chrome.storage.local.get({ hoverWarnings: true }, (items) => {
-  hoverToggle.checked = Boolean(items.hoverWarnings);
-});
-hoverToggle.addEventListener("change", () => {
-  chrome.storage.local.set({ hoverWarnings: hoverToggle.checked });
+
+async function refreshHoverToggle() {
+  const { hoverWarnings } = await chrome.storage.local.get({
+    hoverWarnings: false,
+  });
+  const granted = await chrome.permissions.contains({
+    origins: HOVER_ORIGINS,
+  }).catch(() => false);
+  hoverToggle.checked = Boolean(hoverWarnings) && granted;
+}
+refreshHoverToggle();
+
+hoverToggle.addEventListener("change", async () => {
+  if (hoverToggle.checked) {
+    const granted = await chrome.permissions.request({
+      origins: HOVER_ORIGINS,
+    }).catch(() => false);
+    if (!granted) {
+      hoverToggle.checked = false;
+      return;
+    }
+    await chrome.storage.local.set({ hoverWarnings: true });
+  } else {
+    await chrome.storage.local.set({ hoverWarnings: false });
+  }
+  await chrome.runtime.sendMessage({ type: "hover-warnings-changed" })
+    .catch(() => { /* worker will sync on next startup */ });
+  if (!hoverToggle.checked) {
+    await chrome.permissions.remove({ origins: HOVER_ORIGINS })
+      .catch(() => { /* already removed */ });
+  }
 });
 
 input.focus();

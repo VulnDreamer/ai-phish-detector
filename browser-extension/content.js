@@ -4,23 +4,26 @@
  * When the mouse rests on a link, the URL is checked locally
  * (detector.js). A small tooltip appears ONLY when the score is
  * Suspicious or worse (>= 20), so ordinary browsing stays quiet.
- * Nothing is fetched, sent, or stored. Toggle in the toolbar popup.
+ * Nothing is fetched, sent, or stored. Off by default: this script
+ * is only registered/injected after the user enables hover warnings
+ * in the popup and grants the optional host permission.
  */
 (function () {
   "use strict";
-  if (!self.PhishDetector) return;
+  if (!self.PhishDetector || self.__aiPhishDetectorHover) return;
+  self.__aiPhishDetectorHover = true;
 
   const VERDICT_ZH = {
     "Suspicious": "可疑",
     "Likely Phishing": "很可能钓鱼",
   };
   const cache = new Map();
-  let enabled = true;
+  let enabled = false;
   let timer = null;
   let tooltip = null;
   let currentLink = null;
 
-  chrome.storage.local.get({ hoverWarnings: true }, (items) => {
+  chrome.storage.local.get({ hoverWarnings: false }, (items) => {
     enabled = Boolean(items.hoverWarnings);
   });
   chrome.storage.onChanged.addListener((changes, area) => {

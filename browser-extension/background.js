@@ -8,7 +8,7 @@
 importScripts("detector.js");
 
 const VERDICT_ZH = {
-  "Safe": "看起来安全",
+  "Safe": "未发现已知风险信号",
   "Suspicious": "可疑",
   "Likely Phishing": "很可能钓鱼",
 };
@@ -64,7 +64,7 @@ function showResultOverlay(result, checkedText, verdictZh) {
     '<div style="font-size:20px;font-weight:800;color:' + color + '">' +
     verdictZh + " · " + result.score + " 分</div>" +
     '<div style="font-size:12px;color:#444">' + result.verdict +
-    "（0–19 安全 / 20–49 可疑 / 50+ 很可能钓鱼）</div>";
+    "（0–19 未发现已知风险信号 / 20–49 可疑 / 50+ 很可能钓鱼）</div>";
   const close = document.createElement("button");
   close.textContent = "✕";
   close.title = "关闭";
@@ -106,7 +106,7 @@ function showResultOverlay(result, checkedText, verdictZh) {
   const foot = document.createElement("div");
   foot.style.cssText = "font-size:12px;color:#555;border-top:1px solid #ddd;padding-top:8px";
   foot.textContent = result.advice +
-    "（本地规则检查，未联网、未访问该链接；Safe 不是保证。）";
+    "（本地规则检查，未联网、未访问该链接；未发现已知风险信号不等于保证安全。）";
   box.appendChild(foot);
 
   document.documentElement.appendChild(box);
@@ -140,7 +140,7 @@ async function presentResult(tab, text) {
   }
   const reasons = result.signals.length
     ? result.signals.map((s) => `+${s.score} ${s.title}`).join("\n")
-    : "这些检查未发现可疑信号（Safe 不是保证）。";
+    : "这些检查未发现已知风险信号（不等于保证安全）。";
   chrome.notifications.create({
     type: "basic",
     iconUrl: "icons/icon128.png",
@@ -155,4 +155,74 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   else if (info.menuItemId === "check-selection") text = info.selectionText || "";
   else if (info.menuItemId === "check-page") text = info.pageUrl || (tab && tab.url) || "";
   if (text) presentResult(tab, text);
+});
+
+/*
+ * Hover warnings are OFF by default and need all-sites access, so
+ * they are opt-in: the popup asks for the optional host permission
+ * (chrome.permissions.request) only when the user turns the toggle
+ * on, and this worker then registers the content script dynamically.
+ * With the toggle off there is no host permission and nothing is
+ * injected into pages; right-click / popup checks rely on activeTab.
+ */
+const HOVER_SCRIPT_ID = "hover-warnings";
+const HOVER_ORIGINS = ["http://*/*", "https://*/*"];
+
+async function hoverPermissionGranted() {
+  try {
+    return await chrome.permissions.contains({ origins: HOVER_ORIGINS });
+  } catch (e) {
+    return false;
+  }
+}
+
+async function registerHoverScript() {
+  const existing = await chrome.scripting.getRegisteredContentScripts({
+    ids: [HOVER_SCRIPT_ID],
+  });
+  if (existing.length) return;
+  await chrome.scripting.registerContentScripts([{
+    id: HOVER_SCRIPT_ID,
+    js: ["detector.js", "content.js"],
+    matches: HOVER_ORIGINS,
+    runAt: "document_idle",
+    persistAcrossSessions: true,
+  }]);
+  // Pages already open do not get newly registered scripts; inject
+  // into them once so enabling takes effect without a reload.
+  const tabs = await chrome.tabs.query({ url: HOVER_ORIGINS });
+  await Promise.all(tabs.map((tab) => chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    files: ["detector.js", "content.js"],
+  }).catch(() => { /* restricted page: skip */ })));
+}
+
+async function unregisterHoverScript() {
+  try {
+    await chrome.scripting.unregisterContentScripts({
+      ids: [HOVER_SCRIPT_ID],
+    });
+  } catch (e) { /* not registered */ }
+}
+
+async function syncHoverWarnings() {
+  const { hoverWarnings } = await chrome.storage.local.get({
+    hoverWarnings: false,
+  });
+  if (hoverWarnings && await hoverPermissionGranted()) {
+    await registerHoverScript();
+  } else {
+    await unregisterHoverScript();
+  }
+}
+
+chrome.runtime.onInstalled.addListener(syncHoverWarnings);
+chrome.runtime.onStartup.addListener(syncHoverWarnings);
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message && message.type === "hover-warnings-changed") {
+    syncHoverWarnings()
+      .then(() => sendResponse({ ok: true }))
+      .catch((e) => sendResponse({ ok: false, error: String(e) }));
+    return true; // async response
+  }
 });

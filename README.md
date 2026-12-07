@@ -1,5 +1,7 @@
 # AI Phish Detector
 
+[English](README.en.md) · [简体中文](README.zh-CN.md)
+
 [![CI](https://github.com/VulnDreamer/ai-phish-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/VulnDreamer/ai-phish-detector/actions/workflows/ci.yml)
 
 ## Try it in 10 seconds
@@ -228,9 +230,11 @@ Check a link without leaving the page: right-click any link →
 **“用 ai-phish-detector 检查此链接”** and get the score, verdict,
 and a reason for every signal in a card on the page. The toolbar
 popup checks pasted links/messages or the current tab, and an
-optional hover warning (on by default, toggleable in the popup)
-flags links scoring Suspicious or worse when your mouse rests on
-them — ordinary links stay quiet.
+optional hover warning (**off by default**; enabling it in the
+popup asks for all-sites access, and only then flags links
+scoring Suspicious or worse when your mouse rests on them —
+ordinary links stay quiet, and with it off nothing is injected
+into pages).
 
 The extension (`browser-extension/`, Manifest V3) runs the same
 rules and scoring as the CLI — a JavaScript port of `rules.py`
@@ -245,12 +249,16 @@ Install (not on the Chrome Web Store yet — load unpacked):
 1. Clone this repo and generate the icon PNGs (the repo stores
    text sources only; a stdlib script draws them):
    `python browser-extension/make_icons.py`
+   (The zip on GitHub Releases already includes generated icons;
+   unzip it and skip this step.)
 2. Open `chrome://extensions` (Edge: `edge://extensions`) and
    enable **Developer mode**.
 3. **Load unpacked** → select the `browser-extension/` folder.
 
 See [`browser-extension/README.md`](browser-extension/README.md)
 for details and the permission-by-permission privacy notes.
+The low band is worded “no known risk signals found”, not a
+safety endorsement.
 
 ## Use as an AI skill
 
@@ -446,6 +454,15 @@ tests/
 
 ## Version
 
+- **v0.5.1** — Extension hardening from Dot's test report:
+  hover warnings are now off by default with all-sites access as
+  an optional permission requested only on opt-in (right-click /
+  popup checks use `activeTab` only, nothing injected into pages
+  by default); the low band reads “no known risk signals found”
+  instead of a Safe endorsement; extension tests are
+  self-contained (fixtures in `browser-extension/tests/`) so the
+  packaged zip passes standalone. 81 Python tests + 14 Node
+  parity tests.
 - **v0.5.0** — Browser extension (`browser-extension/`, Chrome /
   Edge Manifest V3): right-click any link (or selected text, or
   the current page) for an in-page result card with score,

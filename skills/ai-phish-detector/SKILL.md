@@ -60,7 +60,9 @@ python web.py            # then open http://127.0.0.1:8000
 For humans browsing the web, there is also a Chrome/Edge
 (Manifest V3) browser extension in `browser-extension/`:
 right-click a link to check it in-page, toolbar popup to paste a
-link/message, optional hover warning for Suspicious+ links. Same
+link/message, optional hover warning for Suspicious+ links (off
+by default; all-sites access is an optional permission requested
+only when the user enables it). Same
 rules and scores as the CLI, fully local (no network, no data
 collection, links never fetched). Install via Developer mode →
 Load unpacked → select `browser-extension/`; see
