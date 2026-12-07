@@ -52,6 +52,41 @@ class TestRules(unittest.TestCase):
         result = check("Visit https://paypal.com for help")
         self.assertNotIn("Lookalike Domain", _types(result))
 
+    def test_deceptive_url_brand_before_at_sign(self):
+        # The classic @ trick: paypal.com is only a username, the
+        # real host is evil-login.example.net.
+        result = check("Log in: https://paypal.com@evil-login.example.net/login")
+        self.assertIn("Deceptive URL", _types(result))
+        signal = [s for s in result.signals if s.signal_type == "Deceptive URL"][0]
+        self.assertEqual(signal.score, 25)
+        self.assertEqual(signal.severity, "High")
+        self.assertEqual(result.verdict, "Suspicious")
+
+    def test_deceptive_url_percent_encoded_brand(self):
+        result = check("See https://paypal%2ecom@evil.example.net/ to continue.")
+        self.assertIn("Deceptive URL", _types(result))
+        signal = [s for s in result.signals if s.signal_type == "Deceptive URL"][0]
+        self.assertEqual(signal.score, 25)
+
+    def test_deceptive_url_embedded_credentials(self):
+        result = check("Open https://user:secret@example.net/account now.")
+        self.assertIn("Deceptive URL", _types(result))
+        signal = [s for s in result.signals if s.signal_type == "Deceptive URL"][0]
+        self.assertEqual(signal.score, 15)
+        self.assertEqual(signal.severity, "Medium")
+
+    def test_deceptive_url_brand_on_genuine_host_is_not_high(self):
+        # Host really is paypal.com, so no borrowed-brand decoy;
+        # embedded credentials are still unusual (Medium only).
+        result = check("See https://paypal.com@paypal.com/account")
+        signal = [s for s in result.signals if s.signal_type == "Deceptive URL"]
+        self.assertEqual(len(signal), 1)
+        self.assertEqual(signal[0].score, 15)
+
+    def test_plain_official_url_has_no_deceptive_signal(self):
+        result = check("Visit https://paypal.com/account for help")
+        self.assertNotIn("Deceptive URL", _types(result))
+
     def test_ip_address_url(self):
         result = check("Open http://192.168.0.10/login to continue")
         self.assertIn("IP Address URL", _types(result))

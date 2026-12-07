@@ -46,6 +46,7 @@ official site or app, even when the verdict is Safe.
 | --- | --- | --- | --- |
 | URL Shortener | Medium | 15 | `bit.ly`, `t.co`, `tinyurl.com` hiding the real destination |
 | Lookalike Domain | High/Medium | 15–25 | `paypa1.com`, `apple-support-login.com`, punycode `xn--` domains, a brand name in a subdomain of an unrelated site |
+| Deceptive URL | High/Medium | 25 / 15 | `https://paypal.com@evil.example/login` — everything before the `@` is just a username; the real site is after it |
 | IP Address URL | High | 20 | `http://192.168.0.10/login` instead of a domain name |
 | Insecure HTTP Login Link | Medium | 15 | a login / payment link over plain `http` |
 | Urgency / Threat Language | Medium | up to 16 | "account will be suspended", "within 24 hours", "final notice" |
@@ -350,7 +351,7 @@ Email checks add an `email` object: `from`, `from_display`,
 python -m unittest discover -s tests -v
 ```
 
-71 tests, all passing. They cover every rule, the text and
+76 tests, all passing. They cover every rule, the text and
 `.eml` examples, email header parsing (auth results, mismatches,
 display-name impersonation, HTML bodies, executable attachments,
 malformed mail), local triage (a genuine brand message linking
@@ -385,7 +386,7 @@ skills/ai-phish-detector/
   SKILL.md                    # Agent Skill for AI assistants
 src/ai_phish_detector/
   detector.py                 # orchestration: score signals, decide verdict
-  rules.py                    # text/URL detectors (8 signal types)
+  rules.py                    # text/URL detectors (9 signal types)
   email_headers.py            # .eml parsing + header signals (SPF/DKIM/DMARC, ...)
   report.py                   # text + JSON report rendering
   llm.py                      # LocalTriage (default), NullTriage, OpenAITriage
@@ -403,6 +404,14 @@ tests/
 
 ## Version
 
+- **v0.4.0** — Deceptive URL detection: the `@` userinfo trick
+  (`https://paypal.com@evil.example/login`, where everything
+  before the `@` is just a username and the real host follows
+  it) now scores High 25 when a brand name is borrowed as the
+  decoy — percent-encoded forms included — and Medium 15 for
+  any other embedded credentials in a message link. Previously
+  such a link scored Safe. Existing example scores are
+  unchanged (66 / 0 / 25 / 146 / 0); 76 tests.
 - **v0.3.0** — MCP server (`mcp_server.py`): stdio JSON-RPC 2.0,
   standard library only (no `mcp` SDK), exposing `check_message`,
   `check_url`, and `check_email` tools with the same verdicts,
@@ -432,4 +441,5 @@ tests/
 
 - KeyStone (VulnDreamer) — project owner, direction and security review
 - Muse — built v1 detector, rules, reports, tests, web UI and skill;
-  v0.2.0 email header analysis; v0.3.0 MCP server
+  v0.2.0 email header analysis; v0.3.0 MCP server;
+  v0.4.0 deceptive-URL detection

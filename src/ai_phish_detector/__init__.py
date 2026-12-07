@@ -1,6 +1,6 @@
-"""AI phishing detector — v0.3.0 (messages, URLs, .eml headers, MCP server)."""
+"""AI phishing detector — v0.4.0 (messages, URLs, .eml headers, MCP server)."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 from .detector import Result, check, check_email, verdict_for_score  # noqa: F401
 from .email_headers import EmailInfo, analyze_email, looks_like_email, parse_email  # noqa: F401

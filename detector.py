@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AI Phish Detector — CLI (v0.3.0).
+"""AI Phish Detector — CLI (v0.4.0).
 
 Usage:
     python detector.py "Your account will be closed, verify at https://..."
@@ -84,7 +84,7 @@ def _read_input(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="AI phishing detector (v0.3.0, local rules, no API key by default)"
+        description="AI phishing detector (v0.4.0, local rules, no API key by default)"
     )
     parser.add_argument("text", nargs="?", help="Message, email, or SMS text to check")
     parser.add_argument("--file", default=None, metavar="FILE",

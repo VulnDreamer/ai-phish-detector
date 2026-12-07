@@ -107,7 +107,10 @@ never ask for passwords or codes, do not click links.
 | Suspicious | 20–49 | Some phishing signals; check before acting |
 | Likely Phishing | 50+ | Several strong signals together |
 
-Signals include lookalike / typosquat domains, URL shorteners,
+Signals include lookalike / typosquat domains, deceptive URLs
+(the `@` trick: `https://paypal.com@evil.example/` — the brand
+before the `@` is just a username, the real host follows it),
+URL shorteners,
 IP-address URLs, insecure HTTP login links, urgency / threat
 language, impersonation of a bank / delivery company / support team,
 credential or payment requests, mismatched link text, and suspicious
@@ -177,5 +180,5 @@ python detector.py --eml examples/legit_email.eml
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v   # 71 tests
+python -m unittest discover -s tests -v   # 76 tests
 ```

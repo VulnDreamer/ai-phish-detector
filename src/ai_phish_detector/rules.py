@@ -25,7 +25,7 @@ Design notes:
 from __future__ import annotations
 
 import re
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 # ---------------------------------------------------------------------------
 # Data
@@ -349,6 +349,65 @@ def _rule_lookalike(text, urls):
     return signals
 
 
+def _rule_deceptive_url(text, urls):
+    """The ``@`` trick: https://paypal.com@evil.example/login.
+
+    Everything before the ``@`` in a URL is userinfo (a username),
+    not the site. The browser goes to the host *after* the ``@``,
+    so attackers put a trusted brand or domain in front of it to
+    make the link read as genuine at a glance. Percent-encoding
+    (``paypal%2ecom@...``) is decoded before checking, since the
+    browser decodes it too. Any embedded credentials in a message
+    link are unusual enough to flag on their own; a borrowed brand
+    name in the userinfo is the strong form.
+    """
+    best = (0, "", "")
+    for url in urls:
+        try:
+            parsed = urlparse(url)
+        except Exception:
+            continue
+        if not parsed.username and not parsed.password:
+            continue
+        host = _hostname(url)
+        userinfo = unquote(parsed.username or "").lower()
+        if parsed.password:
+            userinfo += ":" + unquote(parsed.password).lower()
+        score, reason = 15, (
+            f"The link {url} embeds credentials before an '@' sign. "
+            f"Everything before the '@' is ignored as a username — "
+            f"the site you would really visit is {host}. Genuine "
+            "login links in messages do not carry embedded "
+            "credentials like this."
+        )
+        for brand, official in BRANDS.items():
+            if (brand in userinfo or official in userinfo) \
+                    and not _is_official_domain(host, brand):
+                score, reason = 25, (
+                    f"The link {url} puts '{brand}' before an '@' "
+                    f"sign, but everything before the '@' is just a "
+                    f"username — the site you would really visit is "
+                    f"{host}, not {official}. The brand name is a "
+                    "decoy to make the link read as genuine."
+                )
+                break
+        if score > best[0]:
+            best = (score, reason, url)
+    if not best[0]:
+        return []
+    score, reason, url = best
+    return [Signal(
+        "Deceptive URL",
+        "High" if score >= 20 else "Medium", score,
+        "Link hides its real destination behind an '@' sign",
+        reason,
+        "Do not click it. The part of the link you recognise is "
+        "not where it goes. Type the organisation's real address "
+        "yourself, or use its official app.",
+        evidence=url,
+    )]
+
+
 def _rule_ip_and_http(text, urls):
     signals = []
     for url in urls:
@@ -498,6 +557,7 @@ def _rule_attachment_qr(text):
 RULES = (
     _rule_shortener,
     _rule_lookalike,
+    _rule_deceptive_url,
     _rule_ip_and_http,
     _rule_urgency,
     _rule_impersonation,
@@ -512,7 +572,7 @@ def check_text(text):
     urls = extract_urls(text)
     signals = []
     for rule in RULES:
-        if rule in (_rule_shortener, _rule_lookalike, _rule_ip_and_http):
+        if rule in (_rule_shortener, _rule_lookalike, _rule_deceptive_url, _rule_ip_and_http):
             signals.extend(rule(text, urls))
         else:
             signals.extend(rule(text))
