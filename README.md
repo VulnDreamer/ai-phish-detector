@@ -1,5 +1,7 @@
 # AI Phish Detector
 
+![Muse](assets/muse-cover.jpg)
+
 [English](README.en.md) · [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/VulnDreamer/ai-phish-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/VulnDreamer/ai-phish-detector/actions/workflows/ci.yml)
